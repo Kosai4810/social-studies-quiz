@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社会科クイズアプリ - 入試対策完全版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hiragino Sans', 'Meiryo', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .mode-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .mode-btn.active { transform: scale(1.05); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .mode-btn.all { background: #3498db; color: white; }
+        .mode-btn.correct { background: #2ecc71; color: white; }
+        .mode-btn.wrong { background: #e74c3c; color: white; }
+        .mode-btn.unsure { background: #f39c12; color: white; }
+        .mode-btn.unanswered { background: #95a5a6; color: white; }
+        .chapter-selector {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .chapter-selector h3 { margin-bottom: 10px; color: #333; }
+        .chapter-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chapter-btn {
+            padding: 8px 15px;
+            border: 2px solid #667eea;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .chapter-btn.active { background: #667eea; color: white; }
+        .chapter-btn:hover { background: #667eea; color: white; }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .stat-item { text-align: center; }
+        .stat-num { font-size: 24px; font-weight: bold; }
+        .stat-label { font-size: 12px; color: #666; }
+        .stat-correct .stat-num { color: #2ecc71; }
+        .stat-wrong .stat-num { color: #e74c3c; }
+        .stat-unsure .stat-num { color: #f39c12; }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        .progress-info { text-align: center; margin-bottom: 15px; color: #666; }
+        .chapter-tag {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+        .question {
+            font-size: 18px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .question .blank {
+            display: inline-block;
+            min-width: 80px;
+            border-bottom: 2px solid #667eea;
+            margin: 0 5px;
+            text-align: center;
+            color: #667eea;
+            font-weight: bold;
+        }
+        .answer-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .answer-input:focus { outline: none; border-color: #667eea; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .btn-show { background: #667eea; color: white; }
+        .btn-correct { background: #2ecc71; color: white; }
+        .btn-wrong { background: #e74c3c; color: white; }
+        .btn-unsure { background: #f39c12; color: white; }
+        .btn-next { background: #3498db; color: white; }
+        .btn-prev { background: #95a5a6; color: white; }
+        .answer-section {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #ddd;
+        }
+        .answer-section.show { display: block; }
+        .correct-answer {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .correct-answer h4 { color: #155724; margin-bottom: 5px; }
+        .correct-answer p { font-size: 20px; font-weight: bold; color: #155724; }
+        .explanation {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .explanation h4 { color: #856404; margin-bottom: 10px; }
+        .explanation p { color: #856404; line-height: 1.8; }
+        .related-info {
+            background: #cce5ff;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .related-info h4 { color: #004085; margin-bottom: 10px; }
+        .related-info p { color: #004085; line-height: 1.8; }
+        .rating-btns { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+        .nav-btns { display: flex; justify-content: space-between; margin-top: 15px; }
+        .current-status { text-align: center; margin-bottom: 10px; font-size: 14px; }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 15px;
+            color: white;
+            font-weight: bold;
+        }
+        .status-correct { background: #2ecc71; }
+        .status-wrong { background: #e74c3c; }
+        .status-unsure { background: #f39c12; }
+        .status-unanswered { background: #95a5a6; }
+        .no-questions { text-align: center; padding: 50px; color: #666; }
+        .reset-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        @media (max-width: 600px) {
+            .question { font-size: 16px; }
+            .btn { padding: 10px 20px; font-size: 14px; }
+            .stats { flex-wrap: wrap; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 社会科クイズ 完全版（200問）</h1>
+        <div class="chapter-selector">
+            <h3>📖 章を選択</h3>
+            <div class="chapter-btns">
+                <button class="chapter-btn active" data-chapter="all">全て</button>
+                <button class="chapter-btn" data-chapter="11">11章 古代国家</button>
+                <button class="chapter-btn" data-chapter="12">12章 中世社会</button>
+                <button class="chapter-btn" data-chapter="13">13章 ヨーロッパ人</button>
+                <button class="chapter-btn" data-chapter="14">14章 近世社会</button>
+                <button class="chapter-btn" data-chapter="24">24章 財政・福祉</button>
+                <button class="chapter-btn" data-chapter="25">25章 地球社会</button>
+                <button class="chapter-btn" data-chapter="point">ポイント学習</button>
+            </div>
+        </div>
+        <div class="mode-selector">
+            <button class="mode-btn all active" data-mode="all">全て</button>
+            <button class="mode-btn correct" data-mode="correct">○ 正解</button>
+            <button class="mode-btn wrong" data-mode="wrong">× 不正解</button>
+            <button class="mode-btn unsure" data-mode="unsure">△ 不安</button>
+            <button class="mode-btn unanswered" data-mode="unanswered">未回答</button>
+        </div>
+        <div class="stats">
+            <div class="stat-item stat-correct">
+                <div class="stat-num" id="correctCount">0</div>
+                <div class="stat-label">○ 正解</div>
+            </div>
+            <div class="stat-item stat-wrong">
+                <div class="stat-num" id="wrongCount">0</div>
+                <div class="stat-label">× 不正解</div>
+            </div>
+            <div class="stat-item stat-unsure">
+                <div class="stat-num" id="unsureCount">0</div>
+                <div class="stat-label">△ 不安</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" id="totalCount">0</div>
+                <div class="stat-label">総問題数</div>
+            </div>
+        </div>
+        <div class="card" id="quizCard">
+            <div class="progress-info" id="progressInfo"></div>
+            <div class="current-status" id="currentStatus"></div>
+            <div class="chapter-tag" id="chapterTag"></div>
+            <div class="question" id="question"></div>
+            <input type="text" class="answer-input" id="answerInput" placeholder="答えを入力...">
+            <div class="btn-group">
+                <button class="btn btn-show" id="showAnswerBtn">答えを見る</button>
+            </div>
+            <div class="answer-section" id="answerSection">
+                <div class="correct-answer">
+                    <h4>✅ 正解</h4>
+                    <p id="correctAnswer"></p>
+                </div>
+                <div class="explanation">
+                    <h4>📝 解説</h4>
+                    <p id="explanation"></p>
+                </div>
+                <div class="related-info">
+                    <h4>📌 関連知識</h4>
+                    <p id="relatedInfo"></p>
+                </div>
+                <div class="rating-btns">
+                    <button class="btn btn-correct" onclick="rateQuestion('correct')">○ 正解</button>
+                    <button class="btn btn-unsure" onclick="rateQuestion('unsure')">△ 不安</button>
+                    <button class="btn btn-wrong" onclick="rateQuestion('wrong')">× 不正解</button>
+                </div>
+                <div class="nav-btns">
+                    <button class="btn btn-prev" id="prevBtn">← 前へ</button>
+                    <button class="btn btn-next" id="nextBtn">次へ →</button>
+                </div>
+            </div>
+        </div>
+        <button class="reset-btn" onclick="resetProgress()">🔄 記録をリセット</button>
+    </div>
+
+    <script>
+        const questions = [
+            // ===== 11章 古代国家の歩み =====
+            {id:1,chapter:"11",chapterName:"11章 古代国家の歩み",question:"聖徳太子が制定した、役人の心構えを示した17か条の決まりを（　　）という。",answer:"十七条の憲法",explanation:"604年に制定。「和を以て貴しとなす」で始まり、仏教・儒教の考えに基づく役人の心構えを示した。",related:"聖徳太子は冠位十二階（603年）も制定。遣隋使として小野妹子を派遣した。"},
+            {id:2,chapter:"11",chapterName:"11章 古代国家の歩み",question:"聖徳太子が定めた、家柄にとらわれず能力で役人を登用する制度を（　　）という。",answer:"冠位十二階",explanation:"603年に制定。徳・仁・礼・信・義・智の6つを大小に分けて12階とした。",related:"中国の制度を参考にした。家柄ではなく才能・功績で人材を登用する画期的な制度。"},
+            {id:3,chapter:"11",chapterName:"11章 古代国家の歩み",question:"聖徳太子が隋に派遣した使節を（　　）という。",answer:"遣隋使",explanation:"607年に小野妹子を派遣。「日出づる処の天子」の国書で知られる。",related:"隋の進んだ制度や文化を学ぶため。対等な外交関係を目指した。"},
+            {id:4,chapter:"11",chapterName:"11章 古代国家の歩み",question:"645年に中大兄皇子と中臣鎌足が蘇我氏を倒して始めた政治改革を（　　）という。",answer:"大化の改新",explanation:"公地公民制を目指し、土地と人民を国家が直接支配する体制を作ろうとした。「大化」は日本最初の元号。",related:"蘇我入鹿を暗殺した乙巳の変（645年）がきっかけ。"},
+            {id:5,chapter:"11",chapterName:"11章 古代国家の歩み",question:"大化の改新で中大兄皇子とともに蘇我氏を倒した人物は（　　）である。",answer:"中臣鎌足",explanation:"後に藤原姓を賜り、藤原氏の祖となった。",related:"藤原鎌足とも呼ばれる。子孫の藤原氏は摂関政治で権力を握った。"},
+            {id:6,chapter:"11",chapterName:"11章 古代国家の歩み",question:"701年に制定された、唐の律令を手本とした日本の法律を（　　）という。",answer:"大宝律令",explanation:"刑罰の決まり「律」と政治の決まり「令」からなる。中央集権国家の基本法。",related:"二官八省の中央官制、国・郡・里の地方制度が整備された。"},
+            {id:7,chapter:"11",chapterName:"11章 古代国家の歩み",question:"律令制度で、戸籍に登録された6歳以上の人々に与えられた田を（　　）という。",answer:"口分田",explanation:"班田収授法により支給。男子は2段、女子はその3分の2。死後は国に返還。",related:"口分田からは租（収穫の約3%）が課された。"},
+            {id:8,chapter:"11",chapterName:"11章 古代国家の歩み",question:"律令制度で収穫の約3%を稲で納める税を（　　）という。",answer:"租",explanation:"口分田の収穫から約3%を稲で納める税。比較的軽い負担だった。",related:"他に庸（布）、調（地方の特産物）、雑徭（労役）などの負担があった。"},
+            {id:9,chapter:"11",chapterName:"11章 古代国家の歩み",question:"律令制度で布や労役の代わりに納める税を（　　）という。",answer:"庸",explanation:"成年男子が都での労役（歳役）の代わりに布を納める税。",related:"都まで運ぶ負担が大きく、逃亡する農民もいた。"},
+            {id:10,chapter:"11",chapterName:"11章 古代国家の歩み",question:"律令制度で地方の特産物を納める税を（　　）という。",answer:"調",explanation:"成年男子が地方の特産物（絹・綿・海産物など）を納める税。",related:"都まで自分で運ぶ必要があり、農民の負担は重かった。"},
+            {id:11,chapter:"11",chapterName:"11章 古代国家の歩み",question:"奈良時代、東大寺の大仏を造立した天皇は（　　）天皇である。",answer:"聖武",explanation:"仏教の力で国を守ろうと、741年に国分寺建立の詔、743年に大仏造立の詔を出した。",related:"聖武天皇の時代は天平文化が栄えた。正倉院には遺品が収められている。"},
+            {id:12,chapter:"11",chapterName:"11章 古代国家の歩み",question:"聖武天皇が全国に建てさせた寺を（　　）という。",answer:"国分寺",explanation:"741年の国分寺建立の詔により、各国に国分寺・国分尼寺が建てられた。",related:"総本山として東大寺が建てられ、大仏が安置された。"},
+            {id:13,chapter:"11",chapterName:"11章 古代国家の歩み",question:"奈良時代の国際色豊かな文化を（　　）文化という。",answer:"天平",explanation:"聖武天皇の時代を中心に栄えた、唐や西域の影響を受けた国際色豊かな仏教文化。",related:"代表例：東大寺の大仏、正倉院の宝物、唐招提寺、万葉集、古事記・日本書紀など。"},
+            {id:14,chapter:"11",chapterName:"11章 古代国家の歩み",question:"唐から渡来し、唐招提寺を建てた僧は（　　）である。",answer:"鑑真",explanation:"5度の渡航失敗と失明を乗り越え、753年に来日。日本に戒律を伝えた。",related:"唐招提寺は奈良にあり、鑑真の像（国宝）が安置されている。"},
+            {id:15,chapter:"11",chapterName:"11章 古代国家の歩み",question:"743年に出された、新しく開墾した土地の永久私有を認める法律を（　　）という。",answer:"墾田永年私財法",explanation:"開墾した土地を永久に私有できるようになり、荘園発展のきっかけとなった。",related:"班田収授法は形骸化し、公地公民制が崩れていった。"},
+            {id:16,chapter:"11",chapterName:"11章 古代国家の歩み",question:"貴族や寺社が私有した大土地を（　　）という。",answer:"荘園",explanation:"墾田永年私財法以降、貴族や寺社による大土地所有が広まった。",related:"荘園は税が免除される不輸の権、役人の立ち入りを拒否する不入の権を持つようになった。"},
+            {id:17,chapter:"11",chapterName:"11章 古代国家の歩み",question:"794年に桓武天皇が都を移した場所を（　　）という。",answer:"平安京",explanation:"現在の京都。784年の長岡京を経て、794年に平安京に遷都。約400年間続く平安時代が始まる。",related:"奈良の仏教勢力から離れ、政治を刷新する目的があった。唐の長安を手本に作られた。"},
+            {id:18,chapter:"11",chapterName:"11章 古代国家の歩み",question:"平安京に都を移した天皇は（　　）天皇である。",answer:"桓武",explanation:"784年に長岡京、794年に平安京に遷都。蝦夷征討のため坂上田村麻呂を派遣した。",related:"桓武天皇は律令政治の立て直しを図った。"},
+            {id:19,chapter:"11",chapterName:"11章 古代国家の歩み",question:"桓武天皇が蝦夷征討のために派遣した征夷大将軍は（　　）である。",answer:"坂上田村麻呂",explanation:"802年に蝦夷の指導者アテルイを降伏させた。",related:"征夷大将軍は後に武家政権の最高位となる称号となった。"},
+            {id:20,chapter:"11",chapterName:"11章 古代国家の歩み",question:"天皇が幼いときに代わりに政治を行う役職を（　　）という。",answer:"摂政",explanation:"天皇が幼少・女性の時に政治を代行する役職。藤原氏が独占した。",related:"関白は天皇が成人後も補佐する役職。摂政・関白を合わせて摂関という。"},
+            {id:21,chapter:"11",chapterName:"11章 古代国家の歩み",question:"天皇が成人した後も政治を補佐する役職を（　　）という。",answer:"関白",explanation:"成人した天皇を補佐して政治を行う役職。藤原氏が独占した。",related:"藤原道長・頼通の時代に摂関政治は全盛期を迎えた。"},
+            {id:22,chapter:"11",chapterName:"11章 古代国家の歩み",question:"藤原氏が摂政・関白の地位を独占して行った政治を（　　）という。",answer:"摂関政治",explanation:"娘を天皇の后にし、生まれた皇子を天皇にして外祖父として権力を握った。",related:"藤原道長は「この世をばわが世とぞ思ふ」と詠んだ。11世紀後半から院政に移行。"},
+            {id:23,chapter:"11",chapterName:"11章 古代国家の歩み",question:"摂関政治の全盛期を築いた人物は（　　）である。",answer:"藤原道長",explanation:"4人の娘を天皇の后にし、「この世をばわが世とぞ思ふ」と詠んだ。",related:"子の頼通は平等院鳳凰堂を建立した。"},
+            {id:24,chapter:"11",chapterName:"11章 古代国家の歩み",question:"藤原頼通が建てた、極楽浄土を表現した建築物は（　　）である。",answer:"平等院鳳凰堂",explanation:"京都の宇治にあり、10円硬貨に描かれている。阿弥陀如来像を安置。",related:"浄土教の流行を背景に建てられた。末法思想が広まっていた時代。"},
+            {id:25,chapter:"11",chapterName:"11章 古代国家の歩み",question:"894年に遣唐使の廃止を建議した人物は（　　）である。",answer:"菅原道真",explanation:"唐の衰退を理由に遣唐使の廃止を提案。後に太宰府に左遷された。",related:"学問の神様として太宰府天満宮・北野天満宮に祀られている。"},
+            {id:26,chapter:"11",chapterName:"11章 古代国家の歩み",question:"平安時代中期に発達した、日本独自の文化を（　　）文化という。",answer:"国風",explanation:"894年の遣唐使廃止後に発達した日本独自の文化。かな文字が発達した。",related:"代表作：源氏物語（紫式部）、枕草子（清少納言）、古今和歌集など。"},
+            {id:27,chapter:"11",chapterName:"11章 古代国家の歩み",question:"平安時代に発達した日本固有の文字を（　　）という。",answer:"かな文字（仮名文字）",explanation:"漢字をもとに作られた日本固有の文字。ひらがな・カタカナがある。",related:"かな文字により女性が文学作品を書けるようになった。"},
+            {id:28,chapter:"11",chapterName:"11章 古代国家の歩み",question:"紫式部が書いた世界最古の長編小説を（　　）という。",answer:"源氏物語",explanation:"光源氏を主人公とする長編小説。平安貴族の生活や恋愛を描いた。",related:"紫式部は藤原道長の娘・彰子に仕えた女房だった。"},
+            {id:29,chapter:"11",chapterName:"11章 古代国家の歩み",question:"清少納言が書いた随筆を（　　）という。",answer:"枕草子",explanation:"「春はあけぼの」で始まる随筆。自然や宮中生活の感想を記した。",related:"清少納言は一条天皇の中宮・定子に仕えた。「をかし」の美意識で知られる。"},
+            {id:30,chapter:"11",chapterName:"11章 古代国家の歩み",question:"最初の勅撰和歌集を（　　）という。",answer:"古今和歌集",explanation:"905年、醍醐天皇の命により紀貫之らが編纂。約1100首を収録。",related:"紀貫之は仮名序で和歌の本質を論じた。土佐日記の作者でもある。"},
+            {id:31,chapter:"11",chapterName:"11章 古代国家の歩み",question:"平安時代に流行した、阿弥陀仏を信仰する教えを（　　）という。",answer:"浄土教（浄土信仰）",explanation:"念仏を唱えて阿弥陀仏にすがり、極楽浄土への往生を願う信仰。",related:"空也が庶民に広め、源信が往生要集を著した。末法思想を背景に流行。"},
+            {id:32,chapter:"11",chapterName:"11章 古代国家の歩み",question:"平安時代、貴族の住居様式を（　　）造という。",answer:"寝殿",explanation:"寝殿を中心に対屋を渡り廊下でつないだ様式。庭には池と築山を配した。",related:"国風文化を代表する建築様式。源氏物語にも登場する。"},
+            {id:33,chapter:"11",chapterName:"11章 古代国家の歩み",question:"日本の風物を描いた絵画を（　　）という。",answer:"大和絵",explanation:"中国風の唐絵に対し、日本の風景や風俗を描いた絵画。",related:"源氏物語絵巻などが代表例。国風文化を代表する。"},
+            {id:34,chapter:"11",chapterName:"11章 古代国家の歩み",question:"上皇が院で行った政治を（　　）という。",answer:"院政",explanation:"天皇を退位した上皇（院）が政治の実権を握った政治形態。",related:"1086年に白河上皇が始めた。摂関政治に代わって約100年続いた。"},
+            {id:35,chapter:"11",chapterName:"11章 古代国家の歩み",question:"院政を始めた上皇は（　　）上皇である。",answer:"白河",explanation:"1086年に院政を開始。「賀茂川の水、双六の賽、山法師」以外は思い通りと豪語した。",related:"白河・鳥羽・後白河上皇と院政が続いた。"},
+
+            // ===== 12章 中世社会の展開 =====
+            {id:36,chapter:"12",chapterName:"12章 中世社会の展開",question:"1185年に壇ノ浦の戦いで平氏を滅ぼした人物は（　　）である。",answer:"源義経",explanation:"源頼朝の弟。一ノ谷、屋島、壇ノ浦の戦いで平氏を滅ぼした。",related:"後に頼朝と対立し、奥州で自害した。悲劇の英雄として人気が高い。"},
+            {id:37,chapter:"12",chapterName:"12章 中世社会の展開",question:"鎌倉幕府を開いた人物は（　　）である。",answer:"源頼朝",explanation:"1185年に守護・地頭を設置、1192年に征夷大将軍に就任。鎌倉に武家政権を確立。",related:"平治の乱で敗れ伊豆に流されたが、1180年に挙兵して平氏を滅ぼした。"},
+            {id:38,chapter:"12",chapterName:"12章 中世社会の展開",question:"鎌倉幕府で、将軍と主従関係を結んだ武士を（　　）という。",answer:"御家人",explanation:"将軍に忠誠を誓い、奉公の義務を負う代わりに、御恩として領地を保障された。",related:"「いざ鎌倉」と駆けつける軍役が主な義務だった。"},
+            {id:39,chapter:"12",chapterName:"12章 中世社会の展開",question:"将軍が御家人の領地を保障することを（　　）という。",answer:"御恩",explanation:"本領安堵（先祖伝来の土地を認める）と新恩給与（新しい土地を与える）がある。",related:"御家人は御恩の代わりに奉公（軍役など）を務めた。封建制度の基本。"},
+            {id:40,chapter:"12",chapterName:"12章 中世社会の展開",question:"御家人が将軍のために戦うことを（　　）という。",answer:"奉公",explanation:"「いざ鎌倉」と駆けつけ、戦いに参加する軍役が主な義務。",related:"他に京都大番役、鎌倉番役などの警備の義務もあった。"},
+            {id:41,chapter:"12",chapterName:"12章 中世社会の展開",question:"国ごとに置かれ、軍事・警察を担当した職を（　　）という。",answer:"守護",explanation:"謀反人・殺害人の逮捕、大番役の催促などを担当。後に守護大名に成長。",related:"1185年に源頼朝が設置を認められた。国単位で置かれた。"},
+            {id:42,chapter:"12",chapterName:"12章 中世社会の展開",question:"荘園・公領ごとに置かれ、年貢徴収を担当した職を（　　）という。",answer:"地頭",explanation:"年貢の徴収、土地の管理、治安維持を担当。荘園領主と対立することも多かった。",related:"御家人から任命された。承久の乱後、西国にも多く置かれた。"},
+            {id:43,chapter:"12",chapterName:"12章 中世社会の展開",question:"北条氏が代々就いた、将軍を補佐する役職を（　　）という。",answer:"執権",explanation:"幕府の最高職で、北条時政に始まり、北条氏が代々世襲した。",related:"有名な執権：北条義時、北条泰時、北条時宗など。"},
+            {id:44,chapter:"12",chapterName:"12章 中世社会の展開",question:"1221年に後鳥羽上皇が幕府を倒そうとして起こした乱を（　　）という。",answer:"承久の乱",explanation:"幕府軍が勝利し、上皇は隠岐に流された。幕府の支配が全国に及んだ。",related:"乱後、京都に六波羅探題が置かれ、朝廷を監視した。"},
+            {id:45,chapter:"12",chapterName:"12章 中世社会の展開",question:"承久の乱の後、京都に置かれた朝廷監視機関を（　　）という。",answer:"六波羅探題",explanation:"朝廷の監視と西国の御家人の統轄を担当した。",related:"北条氏一門が任命された。幕府の支配力強化を示す。"},
+            {id:46,chapter:"12",chapterName:"12章 中世社会の展開",question:"1232年に北条泰時が定めた、武士最初の法律を（　　）という。",answer:"御成敗式目（貞永式目）",explanation:"武士の慣習に基づく51か条の法律。御家人同士の争いを裁く基準となった。",related:"御家人にのみ適用され、公家や荘園には律令などが適用された。"},
+            {id:47,chapter:"12",chapterName:"12章 中世社会の展開",question:"御成敗式目を制定した執権は（　　）である。",answer:"北条泰時",explanation:"第3代執権。1232年に御成敗式目を制定し、公正な裁判の基準を示した。",related:"評定衆を設置し、合議制による政治を行った。"},
+            {id:48,chapter:"12",chapterName:"12章 中世社会の展開",question:"13世紀後半に2度日本を襲来した国を（　　）という。",answer:"元（モンゴル帝国）",explanation:"1274年（文永の役）と1281年（弘安の役）の2度襲来。北条時宗が撃退した。",related:"「てつはう」や集団戦法に苦しんだが、暴風雨もあり撃退した。"},
+            {id:49,chapter:"12",chapterName:"12章 中世社会の展開",question:"1274年の元の襲来を（　　）という。",answer:"文永の役",explanation:"元軍が対馬・壱岐を攻撃し、博多湾に上陸したが、暴風雨で撤退。",related:"火薬を使った「てつはう」や集団戦法に日本軍は苦戦した。"},
+            {id:50,chapter:"12",chapterName:"12章 中世社会の展開",question:"1281年の元の2度目の襲来を（　　）という。",answer:"弘安の役",explanation:"約14万の大軍が襲来したが、暴風雨で壊滅的な被害を受けて撤退した。",related:"暴風雨は「神風」と呼ばれた。"},
+            {id:51,chapter:"12",chapterName:"12章 中世社会の展開",question:"元寇の時の執権は（　　）である。",answer:"北条時宗",explanation:"第8代執権。元の国書を無視し、2度の襲来を撃退した。",related:"元寇後は御家人への恩賞が不十分で、幕府への不満が高まった。"},
+            {id:52,chapter:"12",chapterName:"12章 中世社会の展開",question:"1297年に出された、御家人の借金を帳消しにする法令を（　　）という。",answer:"永仁の徳政令",explanation:"御家人の借金帳消し、売却した土地の無償返還を命じた。効果は一時的だった。",related:"元寇後の恩賞不足と分割相続による困窮が背景。"},
+            {id:53,chapter:"12",chapterName:"12章 中世社会の展開",question:"後醍醐天皇が行った天皇中心の政治を（　　）という。",answer:"建武の新政",explanation:"1333年に鎌倉幕府を滅ぼし、天皇親政を行ったが、武士の不満で約2年で崩壊。",related:"足利尊氏が離反し、南北朝の動乱が始まった。"},
+            {id:54,chapter:"12",chapterName:"12章 中世社会の展開",question:"室町幕府を開いた人物は（　　）である。",answer:"足利尊氏",explanation:"1336年に光明天皇を立て、征夷大将軍となり、京都に室町幕府を開いた。",related:"後醍醐天皇は吉野に逃れ、南北朝の対立が約60年続いた。"},
+            {id:55,chapter:"12",chapterName:"12章 中世社会の展開",question:"南朝と北朝が対立した約60年間を（　　）時代という。",answer:"南北朝",explanation:"後醍醐天皇の南朝（吉野）と足利氏が立てた北朝（京都）が対立した。",related:"1392年に足利義満が南北朝を合一した。"},
+            {id:56,chapter:"12",chapterName:"12章 中世社会の展開",question:"室町幕府3代将軍で、金閣を建てた人物は（　　）である。",answer:"足利義満",explanation:"南北朝を合一（1392年）、明と勘合貿易を開始。北山文化を代表する金閣を建てた。",related:"日明貿易で「日本国王」と称し、明から銅銭などを輸入した。"},
+            {id:57,chapter:"12",chapterName:"12章 中世社会の展開",question:"足利義満が建てた、北山文化を代表する建築物を（　　）という。",answer:"金閣（鹿苑寺金閣）",explanation:"3層構造で、禅宗様・寝殿造・武家造が融合。金箔が貼られた華やかな建物。",related:"北山文化は公家文化と武家文化の融合が特徴。"},
+            {id:58,chapter:"12",chapterName:"12章 中世社会の展開",question:"明との貿易で使用された、正式な貿易船を証明する証明書を（　　）という。",answer:"勘合",explanation:"割り符のことで、倭寇と区別するために使用された。",related:"勘合を使った貿易を勘合貿易（日明貿易）という。"},
+            {id:59,chapter:"12",chapterName:"12章 中世社会の展開",question:"勘合貿易で日本が輸出した主な品目は（　　）などである。",answer:"銅・硫黄・刀剣",explanation:"日本からは銅、硫黄、刀剣、扇などを輸出した。",related:"明からは銅銭、生糸、絹織物、書画などを輸入した。"},
+            {id:60,chapter:"12",chapterName:"12章 中世社会の展開",question:"室町幕府8代将軍で、銀閣を建てた人物は（　　）である。",answer:"足利義政",explanation:"応仁の乱の原因を作った将軍。東山に銀閣を建て、東山文化を発展させた。",related:"東山文化は禅の精神に基づく簡素で深みのある文化。"},
+            {id:61,chapter:"12",chapterName:"12章 中世社会の展開",question:"足利義政が建てた、東山文化を代表する建築物を（　　）という。",answer:"銀閣（慈照寺銀閣）",explanation:"書院造を取り入れた簡素な建物。侘び・寂びの美意識を表している。",related:"東山文化では書院造、枯山水の庭園、水墨画、茶の湯が発展した。"},
+            {id:62,chapter:"12",chapterName:"12章 中世社会の展開",question:"東山文化で発展した、墨の濃淡で描く絵画を（　　）という。",answer:"水墨画",explanation:"禅の精神を表現する絵画技法。中国から伝わった。",related:"雪舟が大成させた。「秋冬山水図」「天橋立図」などが有名。"},
+            {id:63,chapter:"12",chapterName:"12章 中世社会の展開",question:"水墨画を大成した画僧は（　　）である。",answer:"雪舟",explanation:"明に渡って水墨画を学び、日本で大成させた。国宝「秋冬山水図」が有名。",related:"「天橋立図」は日本の風景を描いた水墨画の傑作。"},
+            {id:64,chapter:"12",chapterName:"12章 中世社会の展開",question:"室町時代に発達した、畳敷きの部屋と床の間をもつ住居様式を（　　）造という。",answer:"書院",explanation:"現代の和室の原型。畳敷き、床の間、違い棚、付書院を備える。",related:"東山文化で発達し、以後の日本建築に大きな影響を与えた。"},
+            {id:65,chapter:"12",chapterName:"12章 中世社会の展開",question:"石と砂利で自然を表現する庭園様式を（　　）という。",answer:"枯山水",explanation:"水を使わず、石と白砂で山水を表現する禅宗寺院の庭園様式。",related:"龍安寺の石庭が有名。禅の精神を表現している。"},
+            {id:66,chapter:"12",chapterName:"12章 中世社会の展開",question:"1467年に始まった、約11年間続いた大乱を（　　）という。",answer:"応仁の乱",explanation:"将軍家と管領家の後継ぎ争いから始まり、京都を中心に約11年続いた。",related:"この乱の後、下剋上の風潮が広まり、戦国時代に突入した。"},
+            {id:67,chapter:"12",chapterName:"12章 中世社会の展開",question:"下の身分の者が上の者を実力で倒す風潮を（　　）という。",answer:"下剋上",explanation:"応仁の乱後に広まった風潮。家臣が主君を倒す事例が各地で起きた。",related:"北条早雲、斎藤道三などが下剋上で成り上がった代表例。"},
+            {id:68,chapter:"12",chapterName:"12章 中世社会の展開",question:"戦国大名が領国を治めるために定めた法律を（　　）という。",answer:"分国法（家法）",explanation:"戦国大名が領国支配のために定めた独自の法律。喧嘩両成敗などを規定。",related:"今川仮名目録、甲州法度之次第、朝倉孝景条々などが有名。"},
+            {id:69,chapter:"12",chapterName:"12章 中世社会の展開",question:"能を大成した父子は（　　）と世阿弥である。",answer:"観阿弥",explanation:"観阿弥・世阿弥父子が足利義満の保護を受けて能を大成した。",related:"世阿弥は「風姿花伝」を著し、能の理論を確立した。"},
+            {id:70,chapter:"12",chapterName:"12章 中世社会の展開",question:"鎌倉時代に法然が開いた、念仏を唱える宗派を（　　）という。",answer:"浄土宗",explanation:"「南無阿弥陀仏」と念仏を唱えれば、誰でも極楽浄土に往生できると説いた。",related:"知恩院が総本山。弟子の親鸞は浄土真宗を開いた。"},
+            {id:71,chapter:"12",chapterName:"12章 中世社会の展開",question:"親鸞が開いた、悪人こそ救われると説く宗派を（　　）という。",answer:"浄土真宗（一向宗）",explanation:"「悪人正機」を説き、煩悩を持つ凡人こそ救いの対象とした。",related:"本願寺が中心。戦国時代には一向一揆を起こした。"},
+            {id:72,chapter:"12",chapterName:"12章 中世社会の展開",question:"日蓮が開いた、法華経を信じる宗派を（　　）という。",answer:"日蓮宗（法華宗）",explanation:"「南無妙法蓮華経」と題目を唱えることで救われると説いた。",related:"他宗を激しく批判し、立正安国論で幕府を批判して流罪になった。"},
+            {id:73,chapter:"12",chapterName:"12章 中世社会の展開",question:"一遍が開いた、踊り念仏で知られる宗派を（　　）という。",answer:"時宗",explanation:"踊りながら念仏を唱え、全国を遊行して布教した。",related:"念仏札を配って布教した。一遍上人絵伝に活動が描かれている。"},
+            {id:74,chapter:"12",chapterName:"12章 中世社会の展開",question:"栄西が伝えた、座禅を重視する宗派を（　　）という。",answer:"臨済宗",explanation:"座禅と公案（問答）により悟りを開く禅宗の一派。",related:"鎌倉幕府・室町幕府の保護を受けた。建仁寺、南禅寺などが有名。"},
+            {id:75,chapter:"12",chapterName:"12章 中世社会の展開",question:"道元が伝えた、ひたすら座禅をする宗派を（　　）という。",answer:"曹洞宗",explanation:"只管打坐（ひたすら座禅をする）により悟りを開く禅宗の一派。",related:"永平寺・總持寺が大本山。武士や民衆に広まった。"},
+
+            // ===== 13章 ヨーロッパ人との出会いと全国統一 =====
+            {id:76,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"1543年に種子島に漂着し、鉄砲を伝えた国は（　　）である。",answer:"ポルトガル",explanation:"中国船に乗ったポルトガル人が種子島に漂着し、鉄砲が伝来した。",related:"堺や国友で国産化が進み、戦国時代の戦い方を大きく変えた。"},
+            {id:77,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"1549年に日本にキリスト教を伝えたイエズス会の宣教師は（　　）である。",answer:"フランシスコ・ザビエル",explanation:"スペイン出身。1549年に鹿児島に上陸し、日本にキリスト教を伝えた。",related:"約2年間日本で布教。各地にキリシタン大名が現れた。"},
+            {id:78,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"ポルトガルやスペインとの貿易を（　　）貿易という。",answer:"南蛮",explanation:"南蛮人（ポルトガル人・スペイン人）との貿易。生糸・鉄砲などを輸入した。",related:"九州のキリシタン大名が貿易の利益を求めて南蛮貿易を奨励した。"},
+            {id:79,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"キリスト教を信仰した戦国大名を（　　）大名という。",answer:"キリシタン",explanation:"大友宗麟、大村純忠、有馬晴信などがキリスト教に改宗した。",related:"天正遣欧使節をローマに派遣した。南蛮貿易の利益も目的だった。"},
+            {id:80,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"織田信長が今川義元を破った戦いを（　　）という。",answer:"桶狭間の戦い",explanation:"1560年、少数の兵で今川義元の大軍を奇襲して破った。",related:"この勝利で信長は尾張を統一し、天下統一への足がかりをつかんだ。"},
+            {id:81,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"織田信長が鉄砲を活用して武田勝頼を破った戦いを（　　）という。",answer:"長篠の戦い",explanation:"1575年、鉄砲隊を効果的に使い、武田の騎馬隊を破った。",related:"三段撃ちで鉄砲を連続発射したとされる。戦術の革新を示した。"},
+            {id:82,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"織田信長が築いた、天守閣を持つ城を（　　）城という。",answer:"安土",explanation:"1576年に琵琶湖のほとりに築城。高い天守閣を持つ壮大な城だった。",related:"信長の権力の象徴。城下では楽市楽座が行われた。"},
+            {id:83,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"織田信長が行った、座の特権を廃止し自由な商売を認めた政策を（　　）という。",answer:"楽市楽座",explanation:"座（同業者組合）の特権を廃止し、誰でも自由に商売できるようにした。",related:"関所も廃止し、商業の発展を促した。"},
+            {id:84,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"信長が焼き討ちにした、比叡山の寺院を（　　）という。",answer:"延暦寺",explanation:"1571年、僧兵を擁して対抗した比叡山延暦寺を焼き討ちにした。",related:"信長は仏教勢力を弾圧し、キリスト教を保護した。"},
+            {id:85,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"1582年に明智光秀が織田信長を討った事件を（　　）という。",answer:"本能寺の変",explanation:"家臣の明智光秀に討たれ、信長は天下統一を目前に49歳で亡くなった。",related:"光秀は秀吉に山崎の戦いで敗れ、「三日天下」と呼ばれた。"},
+            {id:86,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"豊臣秀吉が全国の田畑を調査した政策を（　　）という。",answer:"太閤検地",explanation:"統一した基準（京枡）で田畑を測量し、石高で収穫高を表した。",related:"一地一作人の原則が確立。荘園制は完全に崩壊した。"},
+            {id:87,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"太閤検地で土地の収穫高を表す単位を（　　）という。",answer:"石高",explanation:"米の収穫量を「石」で表した。大名の領地も石高で表された。",related:"加賀100万石など、石高が大名の力を示す基準となった。"},
+            {id:88,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"豊臣秀吉が農民から武器を取り上げた政策を（　　）という。",answer:"刀狩",explanation:"1588年、農民から刀・槍・鉄砲を取り上げ、一揆を防ぎ兵農分離を進めた。",related:"集めた武器は方広寺の大仏建立に使うとされた。"},
+            {id:89,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"武士と農民の身分を明確に分けることを（　　）という。",answer:"兵農分離",explanation:"太閤検地と刀狩により、武士は城下町に、農民は農村に住む体制が確立。",related:"江戸時代の士農工商の身分制度につながった。"},
+            {id:90,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"秀吉が出した、キリスト教の宣教師を追放する命令を（　　）という。",answer:"バテレン追放令",explanation:"1587年に発布。宣教師の国外追放を命じたが、南蛮貿易は続けた。",related:"キリスト教の広がりを警戒したが、徹底されなかった。"},
+            {id:91,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"秀吉が2度にわたって出兵した国は（　　）である。",answer:"朝鮮",explanation:"1592年（文禄の役）と1597年（慶長の役）に朝鮮に出兵したが失敗。",related:"李舜臣の水軍や明の援軍に苦しみ、秀吉の死で撤退した。"},
+            {id:92,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"安土桃山時代の豪華で壮大な文化を（　　）文化という。",answer:"桃山",explanation:"戦国大名や豪商の権力と財力を背景にした豪華な文化。",related:"城郭建築、狩野永徳の障壁画、千利休の茶の湯、出雲阿国の歌舞伎踊りなど。"},
+            {id:93,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"桃山文化を代表する、現存する最大の城は（　　）城である。",answer:"姫路",explanation:"白鷺城とも呼ばれる白亜の名城。世界遺産に登録されている。",related:"池田輝政が築いた。天守閣を持つ壮大な城郭建築の代表。"},
+            {id:94,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"桃山文化で活躍した、「唐獅子図屏風」を描いた画家は（　　）である。",answer:"狩野永徳",explanation:"安土城・大坂城などの障壁画を描いた。豪壮な画風が特徴。",related:"狩野派は室町時代から江戸時代まで画壇の主流を占めた。"},
+            {id:95,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"茶の湯を大成し、侘び茶を完成させた人物は（　　）である。",answer:"千利休",explanation:"堺の商人出身。質素な中に美を見出す侘び茶を完成させた。",related:"秀吉に仕えたが、後に切腹を命じられた。"},
+            {id:96,chapter:"13",chapterName:"13章 ヨーロッパ人との出会いと全国統一",question:"出雲阿国が始めた芸能を（　　）という。",answer:"かぶき踊り（歌舞伎）",explanation:"出雲阿国が京都で始めた踊り。後に歌舞伎へと発展した。",related:"当初は女性が演じたが、後に男性のみとなった。"},
+
+            // ===== 14章 近世社会の発展 =====
+            {id:97,chapter:"14",chapterName:"14章 近世社会の発展",question:"1600年に徳川家康が石田三成を破った戦いを（　　）という。",answer:"関ヶ原の戦い",explanation:"東軍（徳川）が西軍（石田）を破り、家康が天下の実権を握った。",related:"1日で決着がついた。1603年に家康は征夷大将軍となった。"},
+            {id:98,chapter:"14",chapterName:"14章 近世社会の発展",question:"江戸幕府を開いた人物は（　　）である。",answer:"徳川家康",explanation:"1603年に征夷大将軍となり、江戸に幕府を開いた。約260年の江戸時代が始まる。",related:"1615年の大坂の陣で豊臣氏を滅ぼし、徳川の天下を確立した。"},
+            {id:99,chapter:"14",chapterName:"14章 近世社会の発展",question:"1615年に豊臣氏を滅ぼした戦いを（　　）という。",answer:"大坂の陣",explanation:"大坂冬の陣・夏の陣の総称。豊臣秀頼が自害し、豊臣氏は滅亡した。",related:"方広寺鐘銘事件が開戦のきっかけとされる。"},
+            {id:100,chapter:"14",chapterName:"14章 近世社会の発展",question:"大名が江戸と領地を1年おきに往復する制度を（　　）という。",answer:"参勤交代",explanation:"3代将軍家光が制度化。大名の妻子は江戸に住まわせた。",related:"大名の経済力を削ぐ効果があったが、街道や宿場町の発展にもつながった。"},
+            {id:101,chapter:"14",chapterName:"14章 近世社会の発展",question:"参勤交代を制度化した将軍は（　　）である。",answer:"徳川家光",explanation:"第3代将軍。1635年に武家諸法度を改定し、参勤交代を義務化した。",related:"鎖国を完成させ、幕藩体制を確立した。"},
+            {id:102,chapter:"14",chapterName:"14章 近世社会の発展",question:"幕府が大名を統制するために定めた法律を（　　）という。",answer:"武家諸法度",explanation:"城の修築制限、無届けの婚姻禁止、参勤交代の義務などを規定。",related:"1615年に2代将軍秀忠が制定。違反した大名は改易や減封に。"},
+            {id:103,chapter:"14",chapterName:"14章 近世社会の発展",question:"幕府が朝廷を統制するために定めた法律を（　　）という。",answer:"禁中並公家諸法度",explanation:"天皇・公家の行動を規制。天皇は学問に専念することなどを定めた。",related:"朝廷の政治的な力は大幅に制限された。"},
+            {id:104,chapter:"14",chapterName:"14章 近世社会の発展",question:"江戸時代の身分制度で、武士・農民・職人・商人の順を（　　）という。",answer:"士農工商",explanation:"武士が最上位とされたが、実際の上下関係は厳密ではなかった。",related:"この下にえた・ひにんが置かれ、厳しい差別を受けた。"},
+            {id:105,chapter:"14",chapterName:"14章 近世社会の発展",question:"キリスト教徒でないことを寺院に証明させる制度を（　　）という。",answer:"寺請制度（檀家制度）",explanation:"全ての人をいずれかの寺院に所属させ、キリスト教徒でないことを証明させた。",related:"宗門改めにより宗門人別帳が作成された。"},
+            {id:106,chapter:"14",chapterName:"14章 近世社会の発展",question:"1637年にキリシタンの農民が起こした一揆を（　　）という。",answer:"島原・天草一揆",explanation:"キリシタンの農民が天草四郎を指導者として蜂起。幕府軍に鎮圧された。",related:"この後、1639年にポルトガル船の来航が禁止され、鎖国が完成した。"},
+            {id:107,chapter:"14",chapterName:"14章 近世社会の発展",question:"島原・天草一揆の指導者は（　　）である。",answer:"天草四郎（益田時貞）",explanation:"16歳の少年が一揆の指導者となった。原城に籠城したが鎮圧された。",related:"約3万7千人が戦死または処刑された。"},
+            {id:108,chapter:"14",chapterName:"14章 近世社会の発展",question:"江戸幕府が外国との貿易を制限した政策を（　　）という。",answer:"鎖国",explanation:"オランダと中国（清）のみが長崎の出島で貿易を許された。",related:"キリスト教の禁止が主な目的。約200年間続いた。"},
+            {id:109,chapter:"14",chapterName:"14章 近世社会の発展",question:"長崎に作られた、オランダ人が住んだ人工島を（　　）という。",answer:"出島",explanation:"長崎湾に作られた扇形の人工島。オランダ商館が置かれた。",related:"オランダ商館長はオランダ風説書で海外情報を幕府に報告した。"},
+            {id:110,chapter:"14",chapterName:"14章 近世社会の発展",question:"朝鮮から将軍の代替わりに派遣された使節を（　　）という。",answer:"朝鮮通信使",explanation:"江戸時代に12回来日。文化交流にも貢献した。",related:"対馬藩が案内役を務め、江戸まで行列した。"},
+            {id:111,chapter:"14",chapterName:"14章 近世社会の発展",question:"薩摩藩が支配した、中国との中継貿易で栄えた国を（　　）という。",answer:"琉球王国",explanation:"1609年に薩摩藩に征服されたが、王国として存続。中国とも朝貢貿易を継続。",related:"薩摩藩は琉球を通じて中国の物産を入手した。"},
+            {id:112,chapter:"14",chapterName:"14章 近世社会の発展",question:"5代将軍綱吉が出した、動物愛護の法令を（　　）という。",answer:"生類憐みの令",explanation:"特に犬を保護したため「犬公方」と呼ばれた。庶民の生活を圧迫した。",related:"綱吉の時代は元禄時代と呼ばれ、文化が栄えた。"},
+            {id:113,chapter:"14",chapterName:"14章 近世社会の発展",question:"元禄時代に栄えた、上方中心の町人文化を（　　）文化という。",answer:"元禄",explanation:"5代将軍綱吉の頃、京都・大阪を中心に栄えた町人文化。",related:"井原西鶴、近松門左衛門、松尾芭蕉、菱川師宣らが活躍。"},
+            {id:114,chapter:"14",chapterName:"14章 近世社会の発展",question:"「好色一代男」を著した、浮世草子の作者は（　　）である。",answer:"井原西鶴",explanation:"大阪の町人出身。町人の生活を描いた浮世草子を多数著した。",related:"「日本永代蔵」「世間胸算用」なども有名。"},
+            {id:115,chapter:"14",chapterName:"14章 近世社会の発展",question:"「曽根崎心中」を著した、人形浄瑠璃の作者は（　　）である。",answer:"近松門左衛門",explanation:"義理と人情の板挟みになる人々を描いた。「国性爺合戦」も有名。",related:"人形浄瑠璃や歌舞伎の脚本を多数書いた。"},
+            {id:116,chapter:"14",chapterName:"14章 近世社会の発展",question:"「奥の細道」を著した俳諧師は（　　）である。",answer:"松尾芭蕉",explanation:"俳諧を芸術に高めた「俳聖」。東北・北陸への旅を紀行文にまとめた。",related:"「古池や蛙飛び込む水の音」「夏草や兵どもが夢の跡」が有名。"},
+            {id:117,chapter:"14",chapterName:"14章 近世社会の発展",question:"「見返り美人図」を描き、浮世絵を始めた画家は（　　）である。",answer:"菱川師宣",explanation:"江戸で浮世絵を始めた。美人画や風俗画を描いた。",related:"浮世絵は版画として庶民に広まり、化政文化でさらに発展した。"},
+            {id:118,chapter:"14",chapterName:"14章 近世社会の発展",question:"8代将軍吉宗が行った幕政改革を（　　）という。",answer:"享保の改革",explanation:"質素倹約を奨励し、新田開発を進め、目安箱を設置した。",related:"公事方御定書を制定し、裁判の基準を定めた。"},
+            {id:119,chapter:"14",chapterName:"14章 近世社会の発展",question:"享保の改革を行った将軍は（　　）である。",answer:"徳川吉宗",explanation:"第8代将軍。紀州藩主から将軍になった。「米将軍」とも呼ばれた。",related:"目安箱を設置し、庶民の意見を聞いた。"},
+            {id:120,chapter:"14",chapterName:"14章 近世社会の発展",question:"老中田沼意次が行った、商業を重視した政策を（　　）という。",answer:"田沼の政治",explanation:"株仲間を奨励し、長崎貿易を拡大。印旛沼の干拓も計画した。",related:"賄賂政治と批判され、浅間山噴火後の天明の飢饉で失脚した。"},
+            {id:121,chapter:"14",chapterName:"14章 近世社会の発展",question:"老中松平定信が行った幕政改革を（　　）という。",answer:"寛政の改革",explanation:"質素倹約を強調し、囲い米で飢饉に備え、出版統制を行った。",related:"田沼時代の腐敗を正そうとしたが、厳しすぎて庶民の反発を招いた。"},
+            {id:122,chapter:"14",chapterName:"14章 近世社会の発展",question:"老中水野忠邦が行った幕政改革を（　　）という。",answer:"天保の改革",explanation:"株仲間の解散、人返し令、上知令など。厳しすぎて失敗した。",related:"大塩平八郎の乱（1837年）の後に行われた。"},
+            {id:123,chapter:"14",chapterName:"14章 近世社会の発展",question:"化政時代に栄えた、江戸中心の町人文化を（　　）文化という。",answer:"化政",explanation:"11代将軍家斉の頃（文化・文政期）、江戸を中心に栄えた町人文化。",related:"葛飾北斎、歌川広重、十返舎一九、滝沢馬琴らが活躍。"},
+            {id:124,chapter:"14",chapterName:"14章 近世社会の発展",question:"「富嶽三十六景」を描いた浮世絵師は（　　）である。",answer:"葛飾北斎",explanation:"富士山を様々な場所から描いた風景画シリーズ。「神奈川沖浪裏」が有名。",related:"90歳まで絵を描き続けた。ゴッホなど印象派に影響を与えた。"},
+            {id:125,chapter:"14",chapterName:"14章 近世社会の発展",question:"「東海道五十三次」を描いた浮世絵師は（　　）である。",answer:"歌川広重",explanation:"東海道の宿場を描いた風景画シリーズ。情緒あふれる作風。",related:"雨や雪の表現に優れていた。西洋の印象派に影響を与えた。"},
+            {id:126,chapter:"14",chapterName:"14章 近世社会の発展",question:"「東海道中膝栗毛」を著した作家は（　　）である。",answer:"十返舎一九",explanation:"弥次さん喜多さんの東海道の珍道中を描いた滑稽本。",related:"庶民に大人気となり、続編も多数書かれた。"},
+            {id:127,chapter:"14",chapterName:"14章 近世社会の発展",question:"「南総里見八犬伝」を著した作家は（　　）である。",answer:"滝沢馬琴（曲亭馬琴）",explanation:"28年かけて書かれた長編読本。勧善懲悪の物語。",related:"「椿説弓張月」も有名。読本は物語性の強い小説。"},
+            {id:128,chapter:"14",chapterName:"14章 近世社会の発展",question:"オランダ語で西洋の学問を学ぶことを（　　）という。",answer:"蘭学",explanation:"医学、天文学、物理学などの西洋学問がオランダ語を通じて伝わった。",related:"杉田玄白の「解体新書」、伊能忠敬の日本地図などの成果を生んだ。"},
+            {id:129,chapter:"14",chapterName:"14章 近世社会の発展",question:"杉田玄白らが翻訳した西洋の解剖学書は（　　）である。",answer:"解体新書",explanation:"1774年、オランダの解剖学書「ターヘル・アナトミア」を翻訳。",related:"死刑囚の解剖を見学し、原書の正確さに驚いて翻訳を決意した。"},
+            {id:130,chapter:"14",chapterName:"14章 近世社会の発展",question:"全国を測量し精密な日本地図を作った人物は（　　）である。",answer:"伊能忠敬",explanation:"50歳から測量を学び、17年かけて全国を測量した。",related:"「大日本沿海輿地全図」は驚くほど正確だった。"},
+            {id:131,chapter:"14",chapterName:"14章 近世社会の発展",question:"日本古来の精神を研究する学問を（　　）という。",answer:"国学",explanation:"日本の古典を研究し、日本固有の精神を明らかにしようとした学問。",related:"本居宣長が「古事記伝」を著して大成した。"},
+            {id:132,chapter:"14",chapterName:"14章 近世社会の発展",question:"「古事記伝」を著し、国学を大成した人物は（　　）である。",answer:"本居宣長",explanation:"35年かけて「古事記伝」を著した。「もののあはれ」を重視。",related:"伊勢松坂の医師・国学者。賀茂真淵に師事した。"},
+            {id:133,chapter:"14",chapterName:"14章 近世社会の発展",question:"農村で読み書きを教えた教育施設を（　　）という。",answer:"寺子屋",explanation:"僧侶や武士、町人などが師匠となり、庶民の子どもに読み書きを教えた。",related:"江戸時代後期には全国に広がり、識字率の向上に貢献した。"},
+            {id:134,chapter:"14",chapterName:"14章 近世社会の発展",question:"各藩が藩士の子弟を教育するために設けた学校を（　　）という。",answer:"藩校",explanation:"藩が設立した武士のための学校。儒学を中心に教育した。",related:"会津の日新館、長州の明倫館、薩摩の造士館などが有名。"},
+
+            // ===== 24章 財政、国民生活と福祉 =====
+            {id:135,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"国や地方公共団体の経済活動を（　　）という。",answer:"財政",explanation:"税金などを集め、公共サービスを提供する経済活動。",related:"財政の役割：公共サービスの提供、所得の再分配、景気の調整。"},
+            {id:136,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"国の1年間の収入と支出の計画を（　　）という。",answer:"予算",explanation:"内閣が作成し、国会の議決を経て成立する。",related:"まず衆議院で審議され、衆議院の優越が認められている。"},
+            {id:137,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"国や地方公共団体に納める金銭を（　　）という。",answer:"税金（租税）",explanation:"公共サービスの財源。納税は国民の義務（憲法30条）。",related:"直接税と間接税、国税と地方税に分かれる。"},
+            {id:138,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"税を納める人と負担する人が同じ税を（　　）という。",answer:"直接税",explanation:"所得税、法人税、相続税など。累進課税が適用されるものもある。",related:"所得税は所得が多いほど税率が高くなる累進課税。"},
+            {id:139,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"税を納める人と負担する人が異なる税を（　　）という。",answer:"間接税",explanation:"消費税、酒税、たばこ税など。消費者が負担し、事業者が納める。",related:"消費税は2019年に10%（軽減税率8%）になった。"},
+            {id:140,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"所得が多いほど税率が高くなる課税方式を（　　）という。",answer:"累進課税",explanation:"所得税や相続税に適用され、所得の再分配を図る。",related:"日本の所得税は5%〜45%の累進税率。"},
+            {id:141,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"国の借金にあたる、国が発行する債券を（　　）という。",answer:"国債（公債）",explanation:"税収で足りない分を補うために発行。将来の税金で返済する。",related:"日本の国債残高は約1000兆円超。財政健全化が課題。"},
+            {id:142,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"憲法25条で保障されている、健康で文化的な最低限度の生活を営む権利を（　　）権という。",answer:"生存",explanation:"「すべて国民は、健康で文化的な最低限度の生活を営む権利を有する」",related:"社会保障制度で具体化されている。"},
+            {id:143,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"国民の生活を保障する制度を（　　）という。",answer:"社会保障",explanation:"社会保険、公的扶助、社会福祉、公衆衛生の4つの柱がある。",related:"日本の社会保障給付費は年間約130兆円。"},
+            {id:144,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"保険料を払って病気などに備える制度を（　　）という。",answer:"社会保険",explanation:"医療保険、年金保険、介護保険、雇用保険、労災保険がある。",related:"日本は国民皆保険・皆年金制度。"},
+            {id:145,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"生活に困っている人に生活費を支給する制度を（　　）という。",answer:"公的扶助（生活保護）",explanation:"生活保護法に基づき、最低限の生活を保障する。",related:"生活扶助、住宅扶助、医療扶助などがある。"},
+            {id:146,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"40歳以上が加入し、介護サービスを受けられる保険を（　　）という。",answer:"介護保険",explanation:"2000年に開始。要介護認定により介護サービスを利用できる。",related:"要支援1〜2、要介護1〜5の区分がある。"},
+            {id:147,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"高齢者の割合が高くなった社会を（　　）という。",answer:"高齢社会（高齢化社会）",explanation:"65歳以上が総人口の14%以上。日本は約28%で超高齢社会。",related:"年金・医療・介護の社会保障費が増大している。"},
+            {id:148,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"出生率の低下で子どもが減少することを（　　）という。",answer:"少子化",explanation:"合計特殊出生率は約1.3で、人口維持に必要な2.1を下回る。",related:"原因：晩婚化、未婚化、育児と仕事の両立困難など。"},
+            {id:149,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"少子化と高齢化が同時に進む現象を（　　）という。",answer:"少子高齢化",explanation:"労働力人口の減少、社会保障費の増大が課題。",related:"現役世代の負担増、年金制度の維持が問題に。"},
+            {id:150,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"物価が継続的に上昇することを（　　）という。",answer:"インフレーション（インフレ）",explanation:"お金の価値が下がり、同じ金額で買える物が減る。",related:"逆に物価が下がり続けることをデフレーションという。"},
+            {id:151,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"物価が継続的に下落することを（　　）という。",answer:"デフレーション（デフレ）",explanation:"お金の価値が上がるが、企業の収益が減り不況につながる。",related:"日本は1990年代後半からデフレ傾向が続いた。"},
+            {id:152,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"日本の中央銀行を（　　）という。",answer:"日本銀行",explanation:"紙幣の発行、金融政策の実施、政府の銀行などの役割を持つ。",related:"金利を操作して景気を調整する金融政策を行う。"},
+            {id:153,chapter:"24",chapterName:"24章 財政、国民生活と福祉",question:"環境を守りながら発展し、将来世代も豊かに暮らせる社会を（　　）という。",answer:"持続可能な社会",explanation:"環境・経済・社会のバランスを保ちながら発展する社会。",related:"SDGs（持続可能な開発目標）が国際目標として定められている。"},
+
+            // ===== 25章 地球社会と私たち =====
+            {id:154,chapter:"25",chapterName:"25章 地球社会と私たち",question:"国家の主権が及ぶ範囲を（　　）という。",answer:"領域",explanation:"領土、領海、領空から構成される。",related:"領海は沿岸から12海里。排他的経済水域（EEZ）は200海里。"},
+            {id:155,chapter:"25",chapterName:"25章 地球社会と私たち",question:"1945年に設立された、国際平和を維持する組織を（　　）という。",answer:"国際連合（国連）",explanation:"本部はニューヨーク。2023年現在193か国が加盟。",related:"主要機関：総会、安全保障理事会、事務局、国際司法裁判所など。"},
+            {id:156,chapter:"25",chapterName:"25章 地球社会と私たち",question:"国連で平和と安全の維持に責任を持つ機関を（　　）という。",answer:"安全保障理事会（安保理）",explanation:"5常任理事国と10非常任理事国で構成される。",related:"常任理事国：アメリカ、イギリス、フランス、ロシア、中国。"},
+            {id:157,chapter:"25",chapterName:"25章 地球社会と私たち",question:"安保理の常任理事国が持つ、決議を否決できる権利を（　　）という。",answer:"拒否権",explanation:"1か国でも反対すれば重要な決議が否決される。",related:"大国の利害対立で機能不全になることもある。"},
+            {id:158,chapter:"25",chapterName:"25章 地球社会と私たち",question:"紛争地域で停戦監視などを行う国連の活動を（　　）という。",answer:"PKO（国連平和維持活動）",explanation:"停戦監視、選挙監視、復興支援などを行う。",related:"日本も1992年のPKO協力法により自衛隊を派遣。"},
+            {id:159,chapter:"25",chapterName:"25章 地球社会と私たち",question:"経済が国境を越えて世界規模で展開することを（　　）という。",answer:"グローバル化（グローバリゼーション）",explanation:"人・物・金・情報が国境を越えて移動し、世界が一体化する。",related:"功罪両面がある。格差拡大や環境問題も生じている。"},
+            {id:160,chapter:"25",chapterName:"25章 地球社会と私たち",question:"複数の国に生産・販売拠点を持つ企業を（　　）という。",answer:"多国籍企業",explanation:"世界規模で事業を展開する大企業。",related:"グローバル化の象徴。発展途上国の雇用創出と低賃金労働の問題がある。"},
+            {id:161,chapter:"25",chapterName:"25章 地球社会と私たち",question:"先進国と発展途上国の経済格差を（　　）問題という。",answer:"南北",explanation:"北半球に多い先進国と南半球に多い発展途上国の格差。",related:"貧困、飢餓、教育格差などが課題。ODAなどで支援。"},
+            {id:162,chapter:"25",chapterName:"25章 地球社会と私たち",question:"発展途上国に対する経済援助を（　　）という。",answer:"ODA（政府開発援助）",explanation:"先進国政府が発展途上国に行う経済・技術援助。",related:"日本はJICA（国際協力機構）を通じて活動。"},
+            {id:163,chapter:"25",chapterName:"25章 地球社会と私たち",question:"営利を目的としない民間団体を（　　）という。",answer:"NGO（非政府組織）/ NPO",explanation:"政府から独立し、社会的活動を行う民間団体。",related:"国境なき医師団、アムネスティ・インターナショナルなど。"},
+            {id:164,chapter:"25",chapterName:"25章 地球社会と私たち",question:"発展途上国の生産者に適正価格を支払う貿易を（　　）という。",answer:"フェアトレード",explanation:"生産者に公正な価格を支払い、持続可能な生産を支援する。",related:"コーヒー、チョコレート、バナナなどが対象。"},
+            {id:165,chapter:"25",chapterName:"25章 地球社会と私たち",question:"温室効果ガスによる地球の気温上昇を（　　）という。",answer:"地球温暖化",explanation:"CO2などの増加で平均気温が上昇。海面上昇や異常気象を引き起こす。",related:"パリ協定で気温上昇を2℃未満に抑える目標が合意された。"},
+            {id:166,chapter:"25",chapterName:"25章 地球社会と私たち",question:"2015年に採択された温暖化対策の国際的取り決めを（　　）という。",answer:"パリ協定",explanation:"気温上昇を2℃未満に抑える目標。全ての国が参加。",related:"京都議定書（1997年）の後継。日本は2050年カーボンニュートラルを目指す。"},
+            {id:167,chapter:"25",chapterName:"25章 地球社会と私たち",question:"2015年に国連で採択された17の国際目標を（　　）という。",answer:"SDGs（持続可能な開発目標）",explanation:"「誰一人取り残さない」を理念に、2030年までの達成を目指す。",related:"貧困、飢餓、教育、環境など17目標と169ターゲット。"},
+            {id:168,chapter:"25",chapterName:"25章 地球社会と私たち",question:"ヨーロッパの国々が経済統合した組織を（　　）という。",answer:"EU（ヨーロッパ連合）",explanation:"共通通貨ユーロ、人・物・金の自由な移動を実現。",related:"2020年にイギリスが離脱（ブレグジット）。"},
+            {id:169,chapter:"25",chapterName:"25章 地球社会と私たち",question:"東南アジアの国々の協力組織を（　　）という。",answer:"ASEAN（東南アジア諸国連合）",explanation:"東南アジア10か国で構成。経済・政治・安全保障で協力。",related:"1967年設立。日本とはASEAN+3で協力。"},
+            {id:170,chapter:"25",chapterName:"25章 地球社会と私たち",question:"核兵器を持たない・作らない・持ち込ませないという日本の原則を（　　）という。",answer:"非核三原則",explanation:"1967年に佐藤栄作首相が表明。国是とされている。",related:"佐藤首相は1974年にノーベル平和賞を受賞。"},
+
+            // ===== ポイント学習 =====
+            {id:171,chapter:"point",chapterName:"ポイント学習",question:"国会で法律を作ることを（　　）という。",answer:"立法",explanation:"国会は「国の唯一の立法機関」（憲法41条）。",related:"三権分立で立法権は国会、行政権は内閣、司法権は裁判所。"},
+            {id:172,chapter:"point",chapterName:"ポイント学習",question:"内閣が政治を行うことを（　　）という。",answer:"行政",explanation:"内閣が法律に基づいて政治を行う。内閣総理大臣が長。",related:"内閣は国会に対して連帯して責任を負う（議院内閣制）。"},
+            {id:173,chapter:"point",chapterName:"ポイント学習",question:"裁判所が法に基づいて争いを解決することを（　　）という。",answer:"司法",explanation:"最高裁判所と下級裁判所（高等・地方・家庭・簡易）がある。",related:"裁判官は良心に従い独立して職務を行う（司法権の独立）。"},
+            {id:174,chapter:"point",chapterName:"ポイント学習",question:"国会・内閣・裁判所が権力を分けて持つ仕組みを（　　）という。",answer:"三権分立",explanation:"権力の集中を防ぎ、国民の自由・権利を守る仕組み。",related:"モンテスキューが「法の精神」で提唱した。"},
+            {id:175,chapter:"point",chapterName:"ポイント学習",question:"国民が政治に参加する権利を（　　）権という。",answer:"参政",explanation:"選挙権、被選挙権、国民投票権などが含まれる。",related:"選挙権は18歳以上、被選挙権は衆議院25歳、参議院30歳以上。"},
+            {id:176,chapter:"point",chapterName:"ポイント学習",question:"人が生まれながらに持つ、侵されない権利を（　　）という。",answer:"基本的人権",explanation:"憲法で「侵すことのできない永久の権利」として保障。",related:"自由権、平等権、社会権、参政権、請求権などがある。"},
+            {id:177,chapter:"point",chapterName:"ポイント学習",question:"国民が国家から干渉されない自由を（　　）権という。",answer:"自由",explanation:"精神の自由、身体の自由、経済活動の自由が含まれる。",related:"思想・良心の自由、信教の自由、表現の自由など。"},
+            {id:178,chapter:"point",chapterName:"ポイント学習",question:"人間らしい生活を国に求める権利を（　　）権という。",answer:"社会",explanation:"生存権、教育を受ける権利、勤労の権利、労働基本権がある。",related:"憲法25条の生存権が基本。社会保障で具体化。"},
+            {id:179,chapter:"point",chapterName:"ポイント学習",question:"法の下にすべての人が等しく扱われる権利を（　　）権という。",answer:"平等",explanation:"人種、性別、社会的身分などで差別されない。",related:"憲法14条で法の下の平等が規定されている。"},
+            {id:180,chapter:"point",chapterName:"ポイント学習",question:"国民が選挙で代表者を選び、政治を任せる仕組みを（　　）という。",answer:"間接民主制（代議制）",explanation:"選挙で選ばれた代表者が国民に代わって政治を行う。",related:"直接民主制は国民が直接政治に参加する方式。"},
+            {id:181,chapter:"point",chapterName:"ポイント学習",question:"内閣が国会の信任に基づいて成立する仕組みを（　　）という。",answer:"議院内閣制",explanation:"内閣は国会に対して連帯して責任を負う。",related:"衆議院の内閣不信任決議により内閣は総辞職か衆議院解散を選ぶ。"},
+            {id:182,chapter:"point",chapterName:"ポイント学習",question:"裁判所が法律が憲法に違反していないか審査する権限を（　　）という。",answer:"違憲立法審査権",explanation:"最高裁判所は「憲法の番人」と呼ばれる。",related:"最高裁判所が最終的な判断を下す。"},
+            {id:183,chapter:"point",chapterName:"ポイント学習",question:"選挙区ごとに1人を選ぶ選挙制度を（　　）という。",answer:"小選挙区制",explanation:"各選挙区で最も得票が多い1人が当選する。",related:"大政党に有利で、死票が多くなりやすい。"},
+            {id:184,chapter:"point",chapterName:"ポイント学習",question:"政党の得票率に応じて議席を配分する選挙制度を（　　）という。",answer:"比例代表制",explanation:"得票率に応じて各党に議席を配分する。",related:"少数意見が反映されやすいが、小党分立になりやすい。"},
+            {id:185,chapter:"point",chapterName:"ポイント学習",question:"衆議院の任期は（　　）年である。",answer:"4",explanation:"ただし解散があれば任期満了前に終わる。",related:"参議院は6年で解散はない。3年ごとに半数改選。"},
+            {id:186,chapter:"point",chapterName:"ポイント学習",question:"衆議院が参議院より優越している制度を（　　）という。",answer:"衆議院の優越",explanation:"予算の先議、条約の承認、首相の指名などで衆議院が優先。",related:"衆議院は解散があり、より国民の意思を反映するため。"},
+            {id:187,chapter:"point",chapterName:"ポイント学習",question:"価格が需要と供給のバランスで決まる経済を（　　）という。",answer:"市場経済",explanation:"自由な取引により価格が決まる経済システム。",related:"資本主義経済の基本。独占・寡占は競争を妨げる。"},
+            {id:188,chapter:"point",chapterName:"ポイント学習",question:"需要と供給が一致する価格を（　　）という。",answer:"均衡価格",explanation:"市場で需要量と供給量が等しくなる価格。",related:"需要曲線と供給曲線の交点で決まる。"},
+            {id:189,chapter:"point",chapterName:"ポイント学習",question:"企業が利益を求めて自由に競争することを（　　）という。",answer:"自由競争",explanation:"市場経済の原則。競争により価格が下がり、品質が向上する。",related:"独占や談合は公正取引委員会が監視・規制する。"},
+            {id:190,chapter:"point",chapterName:"ポイント学習",question:"消費者を守るための法律を（　　）という。",answer:"消費者基本法",explanation:"消費者の権利を明確にし、保護するための基本法。",related:"クーリングオフ制度、製造物責任法（PL法）なども消費者保護。"},
+            {id:191,chapter:"point",chapterName:"ポイント学習",question:"労働者が団結する権利を（　　）権という。",answer:"団結",explanation:"労働組合を作る権利。労働三権の一つ。",related:"労働三権：団結権、団体交渉権、団体行動権（争議権）。"},
+            {id:192,chapter:"point",chapterName:"ポイント学習",question:"労働者が使用者と交渉する権利を（　　）権という。",answer:"団体交渉",explanation:"労働組合が会社と労働条件について交渉する権利。",related:"労働三権の一つ。労働協約を締結できる。"},
+            {id:193,chapter:"point",chapterName:"ポイント学習",question:"労働者がストライキを行う権利を（　　）権という。",answer:"団体行動（争議）",explanation:"ストライキなどの争議行為を行う権利。",related:"労働三権の一つ。公務員は制限されている。"},
+            {id:194,chapter:"point",chapterName:"ポイント学習",question:"1日8時間、週40時間の労働時間を定めた法律を（　　）という。",answer:"労働基準法",explanation:"労働条件の最低基準を定めた法律。",related:"賃金、休日、有給休暇なども規定されている。"},
+            {id:195,chapter:"point",chapterName:"ポイント学習",question:"男女が対等に働ける環境を整える法律を（　　）という。",answer:"男女雇用機会均等法",explanation:"募集・採用・昇進などでの男女差別を禁止する法律。",related:"1985年制定。セクハラ防止も義務づけられている。"},
+            {id:196,chapter:"point",chapterName:"ポイント学習",question:"景気が良くなり、生産や消費が増えることを（　　）という。",answer:"好況（好景気）",explanation:"企業の生産が増え、雇用が増加し、消費も活発になる状態。",related:"行き過ぎるとバブル経済になることがある。"},
+            {id:197,chapter:"point",chapterName:"ポイント学習",question:"景気が悪くなり、生産や消費が減ることを（　　）という。",answer:"不況（不景気）",explanation:"企業の生産が減り、失業が増え、消費も減少する状態。",related:"政府は財政政策、日銀は金融政策で対応する。"},
+            {id:198,chapter:"point",chapterName:"ポイント学習",question:"銀行が企業にお金を貸し出すことを（　　）という。",answer:"融資（貸付）",explanation:"銀行は預金を集め、企業に融資して利息を得る。",related:"金融の重要な機能。企業の設備投資などに使われる。"},
+            {id:199,chapter:"point",chapterName:"ポイント学習",question:"企業が株式を発行して資金を集めることを（　　）という。",answer:"直接金融",explanation:"株式や社債を発行して投資家から直接資金を調達する。",related:"銀行を通じて資金を借りることを間接金融という。"},
+            {id:200,chapter:"point",chapterName:"ポイント学習",question:"株式を売買する市場を（　　）という。",answer:"株式市場（証券取引所）",explanation:"東京証券取引所などで株式が売買される。",related:"株価は企業の業績や経済状況で変動する。"}
+        ];
+
+        let currentIndex = 0;
+        let filteredQuestions = [...questions];
+        let currentMode = 'all';
+        let currentChapter = 'all';
+        let records = {};
+
+        function loadRecords() {
+            const saved = localStorage.getItem('socialStudiesQuizRecordsV2');
+            if (saved) records = JSON.parse(saved);
+        }
+
+        function saveRecords() {
+            localStorage.setItem('socialStudiesQuizRecordsV2', JSON.stringify(records));
+        }
+
+        function updateStats() {
+            let correct = 0, wrong = 0, unsure = 0;
+            Object.values(records).forEach(r => {
+                if (r === 'correct') correct++;
+                else if (r === 'wrong') wrong++;
+                else if (r === 'unsure') unsure++;
+            });
+            document.getElementById('correctCount').textContent = correct;
+            document.getElementById('wrongCount').textContent = wrong;
+            document.getElementById('unsureCount').textContent = unsure;
+            document.getElementById('totalCount').textContent = filteredQuestions.length;
+        }
+
+        function filterQuestions() {
+            filteredQuestions = questions.filter(q => {
+                if (currentChapter !== 'all' && q.chapter !== currentChapter) return false;
+                const status = records[q.id];
+                if (currentMode === 'all') return true;
+                if (currentMode === 'correct' && status === 'correct') return true;
+                if (currentMode === 'wrong' && status === 'wrong') return true;
+                if (currentMode === 'unsure' && status === 'unsure') return true;
+                if (currentMode === 'unanswered' && !status) return true;
+                return false;
+            });
+            currentIndex = 0;
+            updateStats();
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            if (filteredQuestions.length === 0) {
+                document.getElementById('quizCard').innerHTML = '<div class="no-questions"><h3>該当する問題がありません</h3><p>フィルターを変更してください</p></div>';
+                return;
+            }
+            const q = filteredQuestions[currentIndex];
+            document.getElementById('progressInfo').textContent = `${currentIndex + 1} / ${filteredQuestions.length} 問`;
+            document.getElementById('chapterTag').textContent = q.chapterName;
+            const status = records[q.id];
+            let statusHtml = '';
+            if (status === 'correct') statusHtml = '<span class="status-badge status-correct">○</span>';
+            else if (status === 'wrong') statusHtml = '<span class="status-badge status-wrong">×</span>';
+            else if (status === 'unsure') statusHtml = '<span class="status-badge status-unsure">△</span>';
+            else statusHtml = '<span class="status-badge status-unanswered">未</span>';
+            document.getElementById('currentStatus').innerHTML = statusHtml;
+            document.getElementById('question').innerHTML = q.question.replace(/（　　）/g, '<span class="blank">？</span>');
+            document.getElementById('answerInput').value = '';
+            document.getElementById('correctAnswer').textContent = q.answer;
+            document.getElementById('explanation').textContent = q.explanation;
+            document.getElementById('relatedInfo').textContent = q.related;
+            document.getElementById('answerSection').classList.remove('show');
+        }
+
+        document.getElementById('showAnswerBtn').addEventListener('click', () => {
+            document.getElementById('answerSection').classList.add('show');
+        });
+
+        document.getElementById('answerInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') document.getElementById('answerSection').classList.add('show');
+        });
+
+        function rateQuestion(rating) {
+            const q = filteredQuestions[currentIndex];
+            records[q.id] = rating;
+            saveRecords();
+            updateStats();
+            if (currentMode !== 'all' && records[q.id] !== currentMode && !(currentMode === 'unanswered' && !records[q.id])) {
+                filterQuestions();
+            } else if (currentIndex < filteredQuestions.length - 1) {
+                currentIndex++;
+                displayQuestion();
+            } else {
+                displayQuestion();
+            }
+        }
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentIndex > 0) { currentIndex--; displayQuestion(); }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentIndex < filteredQuestions.length - 1) { currentIndex++; displayQuestion(); }
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentMode = this.dataset.mode;
+                filterQuestions();
+            });
+        });
+
+        document.querySelectorAll('.chapter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.chapter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentChapter = this.dataset.chapter;
+                filterQuestions();
+            });
+        });
+
+        function resetProgress() {
+            if (confirm('全ての記録をリセットしますか？')) {
+                records = {};
+                saveRecords();
+                updateStats();
+                filterQuestions();
+            }
+        }
+
+        loadRecords();
+        updateStats();
+        displayQuestion();
+    </script>
+</body>
+</html>
